@@ -2,6 +2,7 @@ package com.tamalesp.authorizationservice.service;
 
 import com.tamalesp.authorizationservice.model.ClientRegistrationRequest;
 import com.tamalesp.authorizationservice.model.ClientRegistrationResponse;
+import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.core.AuthorizationGrantType;
 import org.springframework.security.oauth2.core.ClientAuthenticationMethod;
@@ -12,6 +13,7 @@ import org.springframework.stereotype.Service;
 
 import java.util.UUID;
 
+@Slf4j
 @Service
 public class ClientRegistrationService {
 
@@ -41,8 +43,32 @@ public class ClientRegistrationService {
         return ClientRegistrationResponse.builder()
                 .clientId(newClient.getClientId())
                 .clientName(newClient.getClientName())
-                .clientSecret(newClient.getClientSecret())
+                .clientSecret(clientSecret)
                 .build();
 
+    }
+
+    public ClientRegistrationResponse resetClientSecret(String clientId) {
+        RegisteredClient existingClient = registeredClientRepository.findByClientId(clientId);
+        if (existingClient == null) {
+            throw new IllegalStateException("Client with id " + clientId + " does not exists");
+        }
+
+        String newClientSecret = UUID.randomUUID().toString();
+
+        RegisteredClient updatedClient = RegisteredClient.from(existingClient)
+                .clientSecret(passwordEncoder.encode(newClientSecret))
+                .build();
+
+        log.info("Client with id {} has been reset", clientId);
+        log.info("updated client "+updatedClient);
+
+        registeredClientRepository.save(updatedClient);
+
+        return ClientRegistrationResponse.builder()
+                .clientName(updatedClient.getClientName())
+                .clientId(updatedClient.getClientId())
+                .clientSecret(newClientSecret)
+                .build();
     }
 }
