@@ -38,6 +38,23 @@ public class ClientRegistrationLoader {
             }else{
                 System.out.println("Client 'onboarding-service-client' already exists. Skipping registration.");
             }
+
+            // onboard the admin client
+            RegisteredClient adminClient = registeredClientRepository.findByClientId("admin-client");
+            if(adminClient == null) {
+                 adminClient = RegisteredClient.withId(UUID.randomUUID().toString())
+                        .clientId("admin-client")
+                         .clientName("admin")
+                        .clientSecret(passwordEncoder.encode("4pbw79QZIPxUfWG51He3Qwf84grGO2pd"))
+                        .clientAuthenticationMethod(ClientAuthenticationMethod.CLIENT_SECRET_BASIC)
+                        .authorizationGrantType(AuthorizationGrantType.CLIENT_CREDENTIALS)
+                        .scope("admin:write") // <-- This is where the scope is assigned
+                         .redirectUri("http://localhost:8080/oauth/authorize")
+                        .clientSettings(ClientSettings.builder().requireAuthorizationConsent(false).build())
+                         .postLogoutRedirectUris(uris -> uris.add("http://localhost:8080/logout"))
+                        .build();
+                registeredClientRepository.save(adminClient);
+            }
         };
     }
 }
